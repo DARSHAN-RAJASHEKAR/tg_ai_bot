@@ -3,6 +3,7 @@ from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters, ContextTypes
 from task_manager import TaskManager
 from ai_assistant import AIAssistant
+from conversation_manager import ConversationManager
 from config import TELEGRAM_BOT_TOKEN
 
 logging.basicConfig(
@@ -12,6 +13,7 @@ logging.basicConfig(
 
 task_manager = TaskManager()
 ai_assistant = AIAssistant()
+conversation_manager = ConversationManager()
 scheduler = None  # Will be set by main.py
 
 def set_scheduler(sched):
@@ -104,8 +106,14 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         # Get current tasks for context
         tasks = task_manager.get_tasks(user_id)
         
+        # Get conversation history
+        conversation_history = conversation_manager.get_recent_messages(user_id, days=7)
+        
+        # Save user message
+        conversation_manager.add_message(user_id, 'user', message)
+        
         # Process message with AI
-        result = ai_assistant.process_message(message, tasks)
+        result = ai_assistant.process_message(message, tasks, conversation_history)
         intent = result.get('intent')
         
         if intent == 'add_task':
@@ -178,7 +186,10 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 await update.message.reply_text("❌ Task number not found. Try 'show my tasks' first.")
         
         else:  # chat
-            await update.message.reply_text(result['response'])
+            response_text = result['response']
+            await update.message.reply_text(response_text)
+            # Save assistant response
+            conversation_manager.add_message(user_id, 'assistant', response_text)
     
     except Exception as e:
         logging.error(f"Error processing message: {e}")

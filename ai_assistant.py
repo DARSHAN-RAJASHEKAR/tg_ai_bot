@@ -9,8 +9,31 @@ class AIAssistant:
             api_key=OPENROUTER_API_KEY
         )
         self.model = AI_MODEL
+        
+        # System prompt to limit AI scope
+        self.system_prompt = """You are a personal task and work assistant. Your ONLY purpose is to help manage tasks, reminders, and work-related activities.
+
+STRICT RULES:
+- ONLY respond to task/work/reminder related queries
+- REFUSE to answer questions about: news, weather, general knowledge, entertainment, personal advice, coding help, math problems, or any non-task topics
+- If user asks something unrelated, politely say: "I'm your task assistant. I can only help with managing your tasks and reminders. Please ask me about your tasks!"
+- Keep responses brief and focused on task management
+
+YOU CAN HELP WITH:
+- Adding, editing, deleting tasks
+- Setting reminders
+- Listing pending tasks
+- Completing tasks
+- Task summaries
+
+YOU CANNOT HELP WITH:
+- General questions
+- News or current events
+- Technical support
+- Personal advice
+- Anything not related to task management"""
     
-    def process_message(self, message: str, tasks: list) -> dict:
+    def process_message(self, message: str, tasks: list, conversation_history: list = None) -> dict:
         """Process user message and determine intent and action"""
         from datetime import datetime, timedelta
         
@@ -26,6 +49,14 @@ class AIAssistant:
                 for i, t in enumerate(tasks)
             ])
         
+        # Build conversation context
+        conversation_context = ""
+        if conversation_history:
+            recent = conversation_history[-5:] if len(conversation_history) > 5 else conversation_history
+            conversation_context = "\n\nRecent conversation:\n" + "\n".join([
+                f"{msg['role']}: {msg['content'][:100]}" for msg in recent
+            ])
+        
         prompt = f"""You are a personal task assistant. Analyze this message and respond with JSON.
 
 Current date: {today}
@@ -34,6 +65,7 @@ Tomorrow's date: {tomorrow}
 
 User message: "{message}"
 {tasks_context}
+{conversation_context}
 
 IMPORTANT DATE/TIME RULES:
 - If user says "at 5am" or "at 5pm" without a date, assume they mean TODAY if that time hasn't passed yet, otherwise TOMORROW
@@ -54,9 +86,14 @@ Determine the intent and extract information:
 
 Respond ONLY with valid JSON, no other text."""
 
+        messages = [
+            {"role": "system", "content": self.system_prompt},
+            {"role": "user", "content": prompt}
+        ]
+        
         response = self.client.chat.completions.create(
             model=self.model,
-            messages=[{"role": "user", "content": prompt}],
+            messages=messages,
             temperature=0.3
         )
         
