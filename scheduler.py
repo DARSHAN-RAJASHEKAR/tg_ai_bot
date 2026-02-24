@@ -138,28 +138,41 @@ class TaskScheduler:
         """Schedule all periodic jobs"""
         logger.info(f"Scheduling jobs: Morning at {MORNING_SUMMARY_TIME}, Night at {NIGHT_SUMMARY_TIME}")
         
-        # Morning summary at 9 AM
-        schedule.every().day.at(MORNING_SUMMARY_TIME).do(
-            lambda: asyncio.create_task(self.send_summary("morning"))
-        )
+        # Parse summary times
+        self.morning_hour, self.morning_minute = map(int, MORNING_SUMMARY_TIME.split(':'))
+        self.night_hour, self.night_minute = map(int, NIGHT_SUMMARY_TIME.split(':'))
         
-        # Night summary at 9 PM
-        schedule.every().day.at(NIGHT_SUMMARY_TIME).do(
-            lambda: asyncio.create_task(self.send_summary("night"))
-        )
-        
-        # Check reminders every 10 seconds (optimized, still catches 53-57 window)
-        schedule.every(10).seconds.do(
-            lambda: asyncio.create_task(self.check_reminders())
-        )
-        
-        logger.info("All jobs scheduled successfully - Summaries at 9 AM & 9 PM")
+        logger.info("Jobs configured - will check every 10 seconds")
     
     async def run(self):
         """Run the scheduler"""
         self.schedule_jobs()
         logger.info("Scheduler started and running...")
         
+        last_summary_check = None
+        
         while True:
-            schedule.run_pending()
-            await asyncio.sleep(1)
+            try:
+                now = datetime.now()
+                current_time = now.strftime("%H:%M")
+                
+                # Check for morning summary
+                if (now.hour == self.morning_hour and now.minute == self.morning_minute and 
+                    last_summary_check != f"morning-{current_time}"):
+                    await self.send_summary("morning")
+                    last_summary_check = f"morning-{current_time}"
+                
+                # Check for night summary
+                if (now.hour == self.night_hour and now.minute == self.night_minute and 
+                    last_summary_check != f"night-{current_time}"):
+                    await self.send_summary("night")
+                    last_summary_check = f"night-{current_time}"
+                
+                # Check reminders every 10 seconds
+                await self.check_reminders()
+                
+                await asyncio.sleep(10)
+            except Exception as e:
+                logger.error(f"Scheduler error: {e}")
+                await asyncio.sleep(10)
+

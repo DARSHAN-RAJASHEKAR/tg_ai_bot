@@ -44,7 +44,12 @@ async def main():
     
     # Start scheduler in background
     logger.info("Starting scheduler...")
-    scheduler_task = asyncio.create_task(scheduler.run())
+    try:
+        scheduler_task = asyncio.create_task(scheduler.run())
+        logger.info("Scheduler task created successfully")
+    except Exception as e:
+        logger.error(f"Failed to start scheduler: {e}")
+        raise
     
     # Keep running
     try:
