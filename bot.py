@@ -161,6 +161,20 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             else:
                 await update.message.reply_text("❌ Task number not found. Try 'show my tasks' first.")
         
+        elif intent == 'complete_multiple_tasks':
+            task_numbers = result.get('task_numbers', [])
+            completed = []
+            for task_num in task_numbers:
+                if 1 <= task_num <= len(tasks):
+                    task_id = tasks[task_num - 1]['id']
+                    task_manager.complete_task(user_id, task_id)
+                    completed.append(str(task_num))
+            
+            if completed:
+                await update.message.reply_text(f"✅ Completed tasks: {', '.join(completed)}")
+            else:
+                await update.message.reply_text("❌ No valid task numbers found.")
+        
         elif intent == 'delete_task':
             task_num = result.get('task_number', 0)
             if 1 <= task_num <= len(tasks):

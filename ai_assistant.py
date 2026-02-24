@@ -80,7 +80,8 @@ Determine the intent and extract information:
 - If adding MULTIPLE tasks (user mentions multiple times like "at 1am and 1:05am"): {{"intent": "add_multiple_tasks", "tasks": [{{"task": "description", "due_date": "YYYY-MM-DD or null", "due_time": "HH:MM or null"}}], "response": "friendly confirmation listing all tasks"}}
 - If updating/editing a task: {{"intent": "update_task", "task_number": number, "task": "new description or null", "due_date": "YYYY-MM-DD or null", "due_time": "HH:MM or null", "response": "friendly confirmation"}}
 - If listing tasks: {{"intent": "list_tasks", "response": "friendly message"}}
-- If completing a task: {{"intent": "complete_task", "task_number": number, "response": "friendly confirmation"}}
+- If completing ONE task: {{"intent": "complete_task", "task_number": number, "response": "friendly confirmation"}}
+- If completing MULTIPLE tasks (e.g., "complete 1 and 2"): {{"intent": "complete_multiple_tasks", "task_numbers": [1, 2], "response": "friendly confirmation"}}
 - If deleting a task: {{"intent": "delete_task", "task_number": number, "response": "friendly confirmation"}}
 - If general chat: {{"intent": "chat", "response": "helpful friendly response"}}
 
